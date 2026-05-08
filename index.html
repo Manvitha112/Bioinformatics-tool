@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sequence Alignment Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e14;
+  --surface: #111720;
+  --surface2: #161d27;
+  --border: rgba(99,179,237,0.15);
+  --border2: rgba(99,179,237,0.3);
+  --accent: #63b3ed;
+  --accent2: #4fd1c5;
+  --accent3: #f6ad55;
+  --text: #e2e8f0;
+  --text2: #8da2bb;
+  --text3: #4a6580;
+  --poly: #9f7aea;
+  --polyBg: rgba(159,122,234,0.12);
+  --gc: #48bb78;
+  --gcBg: rgba(72,187,120,0.12);
+  --masked: #f6ad55;
+  --maskedBg: rgba(246,173,85,0.15);
+  --match: #68d391;
+  --gap-col: #fc8181;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Syne',sans-serif;
+  min-height:100vh;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99,179,237,0.08) 0%, transparent 70%),
+    repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(99,179,237,0.02) 40px,rgba(99,179,237,0.02) 41px),
+    repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(99,179,237,0.02) 40px,rgba(99,179,237,0.02) 41px);
+}
+
+/* Header */
+.header{
+  padding:2.5rem 2rem 1.5rem;
+  border-bottom:1px solid var(--border);
+  background:rgba(17,23,32,0.8);
+  backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100;
+}
+.header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:1.5rem}
+.logo{
+  width:44px;height:44px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  color:#0a0e14;letter-spacing:-.5px;flex-shrink:0;
+}
+.header h1{font-size:1.35rem;font-weight:800;letter-spacing:-.03em}
+.header h1 span{color:var(--accent)}
+.header-sub{font-size:12px;color:var(--text2);font-weight:400;letter-spacing:.02em;margin-top:2px}
+
+/* Main layout */
+.main{max-width:1100px;margin:0 auto;padding:2rem}
+
+/* Cards */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:1.5rem;
+  margin-bottom:1.25rem;
+  transition:border-color .2s;
+}
+.card:hover{border-color:var(--border2)}
+.section-label{
+  font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:1rem;display:flex;align-items:center;gap:8px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Grid layouts */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+@media(max-width:700px){.g2,.g3{grid-template-columns:1fr}}
+
+/* Form elements */
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:12px;font-weight:500;color:var(--text2);letter-spacing:.03em}
+textarea,input[type=number],select{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  padding:10px 12px;
+  transition:border-color .2s,box-shadow .2s;
+  width:100%;
+  outline:none;
+}
+textarea:focus,input:focus,select:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(99,179,237,0.12);
+}
+textarea{resize:vertical;min-height:90px;line-height:1.6}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238da2bb'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select option{background:var(--surface)}
+input[type=number]{width:100%}
+.hint{font-size:11px;color:var(--text3);line-height:1.5;margin-top:2px}
+
+/* Tabs */
+.tab-row{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+.tab{
+  padding:7px 18px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  background:transparent;color:var(--text2);
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s;
+}
+.tab:hover{border-color:var(--border2);color:var(--text)}
+.tab.active{
+  background:rgba(99,179,237,0.12);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.tab.active-teal{
+  background:rgba(79,209,197,0.12);
+  border-color:var(--accent2);
+  color:var(--accent2);
+}
+
+/* Gap section */
+.gap-panel{
+  background:var(--surface2);
+  border-radius:var(--radius-sm);
+  padding:1rem;
+  border:1px solid var(--border);
+  margin-top:.5rem;
+}
+
+/* Checkbox */
+.check-row{display:flex;align-items:center;gap:10px;margin-bottom:.75rem}
+.check-row input[type=checkbox]{
+  width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;
+}
+.check-row label{margin:0;font-size:13px;color:var(--text);cursor:pointer;font-weight:400}
+
+/* Buttons */
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.5rem}
+.btn{
+  padding:10px 28px;border-radius:var(--radius-sm);
+  border:1px solid var(--border2);
+  background:transparent;color:var(--text);
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .18s;letter-spacing:.02em;
+}
+.btn:hover{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+.btn-run{
+  background:linear-gradient(135deg,rgba(99,179,237,0.2),rgba(79,209,197,0.15));
+  border-color:var(--accent);color:var(--accent);
+  box-shadow:0 0 20px rgba(99,179,237,0.1);
+}
+.btn-run:hover{
+  background:linear-gradient(135deg,rgba(99,179,237,0.3),rgba(79,209,197,0.25));
+  box-shadow:0 0 30px rgba(99,179,237,0.2);
+  transform:translateY(-1px);
+}
+.btn-run:active{transform:translateY(0)}
+
+/* Matrix info */
+.matrix-info{
+  font-size:12px;color:var(--text2);
+  padding:8px 12px;
+  background:var(--surface2);
+  border-radius:var(--radius-sm);
+  border-left:3px solid var(--accent);
+  margin-top:.75rem;
+  line-height:1.6;
+}
+
+/* Results */
+.results-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:1.5rem;
+  margin-bottom:1.25rem;
+}
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem}
+@media(max-width:500px){.metrics-grid{grid-template-columns:1fr 1fr}}
+.metric{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:1rem;text-align:center;
+}
+.metric-val{font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent)}
+.metric-lbl{font-size:11px;color:var(--text2);margin-top:4px;letter-spacing:.05em;text-transform:uppercase}
+
+/* Alignment display */
+.align-block{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;line-height:2;
+  background:var(--surface2);
+  border-radius:var(--radius-sm);
+  padding:1rem 1.25rem;
+  overflow-x:auto;
+  border:1px solid var(--border);
+}
+.align-row{white-space:pre;display:block;color:var(--text)}
+.align-mid{white-space:pre;display:block;color:var(--match);letter-spacing:0}
+.lno{color:var(--text3);user-select:none;min-width:3ch;display:inline-block}
+.ch-gap{color:var(--gap-col)}
+.ch-masked{background:var(--maskedBg);color:var(--masked);border-radius:2px;padding:0 1px}
+.ch-normal{color:var(--text)}
+
+/* Mask tags */
+.mask-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.mtag{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;
+  font-family:'JetBrains Mono',monospace;
+}
+.mtag-poly{background:var(--polyBg);color:var(--poly);border:1px solid rgba(159,122,234,.3)}
+.mtag-gc{background:var(--gcBg);color:var(--gc);border:1px solid rgba(72,187,120,.3)}
+
+/* Legend */
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:11px;color:var(--text2);margin-top:.75rem}
+.leg{display:flex;align-items:center;gap:5px}
+.leg-swatch{width:12px;height:12px;border-radius:2px}
+
+/* Error */
+.err-msg{
+  color:var(--gap-col);
+  background:rgba(252,129,129,0.08);
+  border:1px solid rgba(252,129,129,0.2);
+  border-radius:var(--radius-sm);
+  padding:.75rem 1rem;
+  font-size:13px;
+  margin-bottom:1rem;
+}
+
+/* Loading */
+.loading{
+  text-align:center;padding:2rem;color:var(--text2);
+  font-size:13px;letter-spacing:.05em;
+}
+.loading::after{content:'...';animation:dots 1.2s steps(3,end) infinite}
+@keyframes dots{0%{content:'.'}33%{content:'..'}66%{content:'...'}}
+
+/* Footer */
+.footer{
+  text-align:center;padding:2rem;
+  color:var(--text3);font-size:12px;
+  border-top:1px solid var(--border);
+  margin-top:2rem;
+  letter-spacing:.03em;
+}
+.footer span{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+   
+    <div>
+      <h1>Sequence <span>Alignment</span> Tool</h1>
+      
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- Input -->
+  <div class="card">
+    <div class="section-label">Input Sequences</div>
+    <div class="g2">
+      <div class="field">
+        <label>Sequence 1 (nucleotide or amino acid)</label>
+        <textarea id="seq1" placeholder="e.g. ACGTAAAAAAGCGCGCATG">ACGTAAAAAAGCGCGCATGCTA</textarea>
+      </div>
+      <div class="field">
+        <label>Sequence 2</label>
+        <textarea id="seq2" placeholder="e.g. ACGTATGCGCGCAT">ACGTATGCGCGCATGCTA</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alignment mode -->
+  <div class="card">
+    <div class="section-label">Alignment Mode</div>
+    <div class="tab-row">
+      <button class="tab active" id="tab-global" onclick="setMode('global')">Global — Needleman-Wunsch</button>
+      <button class="tab" id="tab-local" onclick="setMode('local')">Local — Smith-Waterman</button>
+    </div>
+    <div class="hint" id="mode-hint">Needleman-Wunsch aligns the entire length of both sequences end-to-end. Best when sequences are similar in length and globally homologous.</div>
+  </div>
+
+  <!-- Scoring matrix -->
+  <div class="card">
+    <div class="section-label">Scoring Matrix</div>
+    <div class="g2">
+      <div class="field">
+        <label>Matrix</label>
+        <select id="matrix" onchange="updateMatrix()">
+          <optgroup label="BLOSUM">
+            <option value="blosum62">BLOSUM 62 (default)</option>
+            <option value="blosum80">BLOSUM 80</option>
+            <option value="blosum99">BLOSUM 99</option>
+          </optgroup>
+          <optgroup label="PAM">
+            <option value="pam1">PAM 1</option>
+            <option value="pam120">PAM 120</option>
+            <option value="pam250">PAM 250</option>
+          </optgroup>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <div class="matrix-info" id="matrix-info" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gap penalty -->
+  <div class="card">
+    <div class="section-label">Gap Penalty</div>
+    <div class="tab-row">
+      <button class="tab active" id="tab-const" onclick="setGap('constant')">Constant</button>
+      <button class="tab" id="tab-affine" onclick="setGap('affine')">Affine</button>
+    </div>
+    <div id="panel-const" class="gap-panel">
+      <div class="field" style="max-width:220px">
+        <label>Gap penalty (per position)</label>
+        <input type="number" id="gap-penalty" value="-2" max="0">
+      </div>
+    </div>
+    <div id="panel-affine" class="gap-panel" style="display:none">
+      <div class="g2" style="max-width:380px">
+        <div class="field"><label>Gap open (d)</label><input type="number" id="gap-open" value="-10" max="0"></div>
+        <div class="field"><label>Gap extend (e)</label><input type="number" id="gap-extend" value="-1" max="0"></div>
+      </div>
+      <div class="hint" style="margin-top:.75rem">Penalty for a gap of length k = d + (k−1) × e. Biologically realistic — opening a gap is more costly than extending one.</div>
+    </div>
+  </div>
+
+  <!-- Repeat masking -->
+  <div class="card">
+    <div class="section-label">Repeat Masking</div>
+    <div class="g2">
+      <div>
+        <div class="check-row">
+          <input type="checkbox" id="mask-polya" checked>
+          <label for="mask-polya">Mask Poly-A tail regions</label>
+        </div>
+        <div class="field" style="max-width:220px">
+          <label>Poly-A cutoff (min run length)</label>
+          <input type="number" id="polya-cutoff" value="6" min="2" max="30">
+        </div>
+        <div class="hint" style="margin-top:6px">Masks consecutive A-runs of this length or longer. These low-complexity stretches cause spurious alignment.</div>
+      </div>
+      <div>
+        <div class="check-row">
+          <input type="checkbox" id="mask-gc" checked>
+          <label for="mask-gc">Mask GC-rich regions</label>
+        </div>
+        <div class="field" style="max-width:220px">
+          <label>GC cutoff (in 10 nt window)</label>
+          <input type="number" id="gc-cutoff" value="4" min="1" max="10">
+        </div>
+        <div class="hint" style="margin-top:6px">Masks any 10-nucleotide window containing ≥ this many G/C bases. High GC causes structural artifacts.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Run -->
+  <div class="btn-row">
+    <button class="btn btn-run" onclick="runAlignment()">&#9654; Run Alignment</button>
+    <button class="btn" onclick="clearAll()">&#10005; Clear</button>
+    <button class="btn" onclick="loadExample()">&#9654; Load Example</button>
+  </div>
+
+  <!-- Result -->
+  <div id="result"></div>
+
+</main>
+
+
+
+<script>
+/* ===================== SCORING MATRICES ===================== */
+const BLOSUM62={A:{A:4,R:-1,N:-2,D:-2,C:0,Q:-1,E:-1,G:0,H:-2,I:-1,L:-1,K:-1,M:-1,F:-2,P:-1,S:1,T:0,W:-3,Y:-2,V:0},R:{A:-1,R:5,N:0,D:-2,C:-3,Q:1,E:0,G:-2,H:0,I:-3,L:-2,K:2,M:-1,F:-3,P:-2,S:-1,T:-1,W:-3,Y:-2,V:-3},N:{A:-2,R:0,N:6,D:1,C:-3,Q:0,E:0,G:0,H:1,I:-3,L:-3,K:0,M:-2,F:-3,P:-2,S:1,T:0,W:-4,Y:-2,V:-3},D:{A:-2,R:-2,N:1,D:6,C:-3,Q:0,E:2,G:-1,H:-1,I:-3,L:-4,K:-1,M:-3,F:-3,P:-1,S:0,T:-1,W:-4,Y:-3,V:-3},C:{A:0,R:-3,N:-3,D:-3,C:9,Q:-3,E:-4,G:-3,H:-3,I:-1,L:-1,K:-3,M:-1,F:-2,P:-3,S:-1,T:-1,W:-2,Y:-2,V:-1},Q:{A:-1,R:1,N:0,D:0,C:-3,Q:5,E:2,G:-2,H:0,I:-3,L:-2,K:1,M:0,F:-3,P:-1,S:0,T:-1,W:-2,Y:-1,V:-2},E:{A:-1,R:0,N:0,D:2,C:-4,Q:2,E:5,G:-2,H:0,I:-3,L:-3,K:1,M:-2,F:-3,P:-1,S:0,T:-1,W:-3,Y:-2,V:-2},G:{A:0,R:-2,N:0,D:-1,C:-3,Q:-2,E:-2,G:6,H:-2,I:-4,L:-4,K:-2,M:-3,F:-3,P:-2,S:0,T:-2,W:-2,Y:-3,V:-3},H:{A:-2,R:0,N:1,D:-1,C:-3,Q:0,E:0,G:-2,H:8,I:-3,L:-3,K:-1,M:-2,F:-1,P:-2,S:-1,T:-2,W:-2,Y:2,V:-3},I:{A:-1,R:-3,N:-3,D:-3,C:-1,Q:-3,E:-3,G:-4,H:-3,I:4,L:2,K:-3,M:1,F:0,P:-3,S:-2,T:-1,W:-3,Y:-1,V:3},L:{A:-1,R:-2,N:-3,D:-4,C:-1,Q:-2,E:-3,G:-4,H:-3,I:2,L:4,K:-2,M:2,F:0,P:-3,S:-2,T:-1,W:-2,Y:-1,V:1},K:{A:-1,R:2,N:0,D:-1,C:-3,Q:1,E:1,G:-2,H:-1,I:-3,L:-2,K:5,M:-1,F:-3,P:-1,S:0,T:-1,W:-3,Y:-2,V:-2},M:{A:-1,R:-1,N:-2,D:-3,C:-1,Q:0,E:-2,G:-3,H:-2,I:1,L:2,K:-1,M:5,F:0,P:-2,S:-1,T:-1,W:-1,Y:-1,V:1},F:{A:-2,R:-3,N:-3,D:-3,C:-2,Q:-3,E:-3,G:-3,H:-1,I:0,L:0,K:-3,M:0,F:6,P:-4,S:-2,T:-2,W:1,Y:3,V:-1},P:{A:-1,R:-2,N:-2,D:-1,C:-3,Q:-1,E:-1,G:-2,H:-2,I:-3,L:-3,K:-1,M:-2,F:-4,P:7,S:-1,T:-1,W:-4,Y:-3,V:-2},S:{A:1,R:-1,N:1,D:0,C:-1,Q:0,E:0,G:0,H:-1,I:-2,L:-2,K:0,M:-1,F:-2,P:-1,S:4,T:1,W:-3,Y:-2,V:-2},T:{A:0,R:-1,N:0,D:-1,C:-1,Q:-1,E:-1,G:-2,H:-2,I:-1,L:-1,K:-1,M:-1,F:-2,P:-1,S:1,T:5,W:-2,Y:-2,V:0},W:{A:-3,R:-3,N:-4,D:-4,C:-2,Q:-2,E:-3,G:-2,H:-2,I:-3,L:-2,K:-3,M:-1,F:1,P:-4,S:-3,T:-2,W:11,Y:2,V:-3},Y:{A:-2,R:-2,N:-2,D:-3,C:-2,Q:-1,E:-2,G:-3,H:2,I:-1,L:-1,K:-2,M:-1,F:3,P:-3,S:-2,T:-2,W:2,Y:7,V:-1},V:{A:0,R:-3,N:-3,D:-3,C:-1,Q:-2,E:-2,G:-3,H:-3,I:3,L:1,K:-2,M:1,F:-1,P:-2,S:-2,T:0,W:-3,Y:-1,V:4}};
+const BLOSUM80={A:{A:7,R:-3,N:-3,D:-3,C:-1,Q:-2,E:-2,G:0,H:-3,I:-3,L:-3,K:-1,M:-2,F:-4,P:-1,S:2,T:0,W:-5,Y:-4,V:-1},R:{A:-3,R:9,N:-1,D:-3,C:-6,Q:1,E:0,G:-4,H:0,I:-5,L:-4,K:3,M:-3,F:-5,P:-3,S:-2,T:-2,W:-5,Y:-4,V:-4},N:{A:-3,R:-1,N:9,D:2,C:-5,Q:0,E:0,G:-1,H:1,I:-6,L:-6,K:0,M:-4,F:-6,P:-4,S:1,T:0,W:-7,Y:-4,V:-5},D:{A:-3,R:-3,N:2,D:10,C:-7,Q:0,E:2,G:-3,H:-2,I:-7,L:-7,K:-2,M:-6,F:-6,P:-3,S:-1,T:-2,W:-8,Y:-6,V:-6},C:{A:-1,R:-6,N:-5,D:-7,C:13,Q:-5,E:-7,G:-6,H:-7,I:-2,L:-3,K:-6,M:-3,F:-4,P:-6,S:-2,T:-2,W:-5,Y:-5,V:-2},Q:{A:-2,R:1,N:0,D:0,C:-5,Q:9,E:2,G:-4,H:1,I:-5,L:-4,K:2,M:0,F:-5,P:-3,S:-1,T:-1,W:-4,Y:-3,V:-4},E:{A:-2,R:0,N:0,D:2,C:-7,Q:2,E:8,G:-4,H:0,I:-6,L:-6,K:1,M:-4,F:-6,P:-2,S:-1,T:-2,W:-6,Y:-5,V:-4},G:{A:0,R:-4,N:-1,D:-3,C:-6,Q:-4,E:-4,G:9,H:-4,I:-7,L:-7,K:-3,M:-5,F:-6,P:-5,S:-1,T:-3,W:-6,Y:-6,V:-6},H:{A:-3,R:0,N:1,D:-2,C:-7,Q:1,E:0,G:-4,H:12,I:-6,L:-5,K:-1,M:-4,F:-2,P:-4,S:-2,T:-3,W:-4,Y:3,V:-5},I:{A:-3,R:-5,N:-6,D:-7,C:-2,Q:-5,E:-6,G:-7,H:-6,I:7,L:2,K:-5,M:2,F:0,P:-5,S:-4,T:-2,W:-5,Y:-3,V:4},L:{A:-3,R:-4,N:-6,D:-7,C:-3,Q:-4,E:-6,G:-7,H:-5,I:2,L:6,K:-4,M:3,F:1,P:-5,S:-4,T:-3,W:-4,Y:-2,V:1},K:{A:-1,R:3,N:0,D:-2,C:-6,Q:2,E:1,G:-3,H:-1,I:-5,L:-4,K:8,M:-3,F:-5,P:-2,S:-1,T:-1,W:-6,Y:-4,V:-4},M:{A:-2,R:-3,N:-4,D:-6,C:-3,Q:0,E:-4,G:-5,H:-4,I:2,L:3,K:-3,M:9,F:0,P:-4,S:-3,T:-1,W:-3,Y:-3,V:1},F:{A:-4,R:-5,N:-6,D:-6,C:-4,Q:-5,E:-6,G:-6,H:-2,I:0,L:1,K:-5,M:0,F:9,P:-6,S:-4,T:-4,W:1,Y:4,V:-2},P:{A:-1,R:-3,N:-4,D:-3,C:-6,Q:-3,E:-2,G:-5,H:-4,I:-5,L:-5,K:-2,M:-4,F:-6,P:12,S:-2,T:-3,W:-7,Y:-6,V:-4},S:{A:2,R:-2,N:1,D:-1,C:-2,Q:-1,E:-1,G:-1,H:-2,I:-4,L:-4,K:-1,M:-3,F:-4,P:-2,S:7,T:2,W:-6,Y:-3,V:-3},T:{A:0,R:-2,N:0,D:-2,C:-2,Q:-1,E:-2,G:-3,H:-3,I:-2,L:-3,K:-1,M:-1,F:-4,P:-3,S:2,T:8,W:-5,Y:-3,V:0},W:{A:-5,R:-5,N:-7,D:-8,C:-5,Q:-4,E:-6,G:-6,H:-4,I:-5,L:-4,K:-6,M:-3,F:1,P:-7,S:-6,T:-5,W:16,Y:3,V:-5},Y:{A:-4,R:-4,N:-4,D:-6,C:-5,Q:-3,E:-5,G:-6,H:3,I:-3,L:-2,K:-4,M:-3,F:4,P:-6,S:-3,T:-3,W:3,Y:10,V:-3},V:{A:-1,R:-4,N:-5,D:-6,C:-2,Q:-4,E:-4,G:-6,H:-5,I:4,L:1,K:-4,M:1,F:-2,P:-4,S:-3,T:0,W:-5,Y:-3,V:7}};
+const BLOSUM99={A:{A:8,R:-3,N:-3,D:-3,C:-1,Q:-2,E:-2,G:0,H:-3,I:-3,L:-3,K:-1,M:-2,F:-4,P:-1,S:2,T:0,W:-5,Y:-4,V:-1},R:{A:-3,R:10,N:-1,D:-3,C:-7,Q:1,E:0,G:-4,H:0,I:-5,L:-5,K:3,M:-3,F:-5,P:-3,S:-2,T:-2,W:-5,Y:-4,V:-4},N:{A:-3,R:-1,N:10,D:2,C:-6,Q:0,E:0,G:-1,H:1,I:-7,L:-7,K:0,M:-4,F:-7,P:-5,S:1,T:0,W:-8,Y:-5,V:-5},D:{A:-3,R:-3,N:2,D:11,C:-8,Q:0,E:2,G:-3,H:-2,I:-8,L:-8,K:-2,M:-7,F:-7,P:-4,S:-1,T:-2,W:-9,Y:-7,V:-6},C:{A:-1,R:-7,N:-6,D:-8,C:14,Q:-6,E:-8,G:-7,H:-8,I:-3,L:-4,K:-7,M:-4,F:-5,P:-7,S:-3,T:-3,W:-6,Y:-6,V:-3},Q:{A:-2,R:1,N:0,D:0,C:-6,Q:10,E:2,G:-5,H:1,I:-5,L:-5,K:2,M:0,F:-5,P:-4,S:-1,T:-1,W:-5,Y:-4,V:-4},E:{A:-2,R:0,N:0,D:2,C:-8,Q:2,E:9,G:-5,H:0,I:-7,L:-7,K:1,M:-4,F:-7,P:-2,S:-1,T:-2,W:-7,Y:-6,V:-5},G:{A:0,R:-4,N:-1,D:-3,C:-7,Q:-5,E:-5,G:10,H:-5,I:-8,L:-8,K:-3,M:-5,F:-6,P:-6,S:-1,T:-4,W:-7,Y:-7,V:-6},H:{A:-3,R:0,N:1,D:-2,C:-8,Q:1,E:0,G:-5,H:13,I:-7,L:-5,K:-1,M:-5,F:-3,P:-5,S:-2,T:-4,W:-5,Y:3,V:-6},I:{A:-3,R:-5,N:-7,D:-8,C:-3,Q:-5,E:-7,G:-8,H:-7,I:8,L:2,K:-5,M:2,F:0,P:-6,S:-5,T:-2,W:-5,Y:-3,V:4},L:{A:-3,R:-5,N:-7,D:-8,C:-4,Q:-5,E:-7,G:-8,H:-5,I:2,L:7,K:-5,M:3,F:1,P:-6,S:-5,T:-4,W:-4,Y:-2,V:1},K:{A:-1,R:3,N:0,D:-2,C:-7,Q:2,E:1,G:-3,H:-1,I:-5,L:-5,K:9,M:-3,F:-5,P:-2,S:-1,T:-1,W:-7,Y:-4,V:-4},M:{A:-2,R:-3,N:-4,D:-7,C:-4,Q:0,E:-4,G:-5,H:-5,I:2,L:3,K:-3,M:10,F:0,P:-4,S:-3,T:-1,W:-3,Y:-3,V:1},F:{A:-4,R:-5,N:-7,D:-7,C:-5,Q:-5,E:-7,G:-6,H:-3,I:0,L:1,K:-5,M:0,F:10,P:-7,S:-5,T:-5,W:1,Y:4,V:-2},P:{A:-1,R:-3,N:-5,D:-4,C:-7,Q:-4,E:-2,G:-6,H:-5,I:-6,L:-6,K:-2,M:-4,F:-7,P:13,S:-2,T:-4,W:-8,Y:-7,V:-5},S:{A:2,R:-2,N:1,D:-1,C:-3,Q:-1,E:-1,G:-1,H:-2,I:-5,L:-5,K:-1,M:-3,F:-5,P:-2,S:8,T:2,W:-7,Y:-4,V:-3},T:{A:0,R:-2,N:0,D:-2,C:-3,Q:-1,E:-2,G:-4,H:-4,I:-2,L:-4,K:-1,M:-1,F:-5,P:-4,S:2,T:9,W:-6,Y:-4,V:0},W:{A:-5,R:-5,N:-8,D:-9,C:-6,Q:-5,E:-7,G:-7,H:-5,I:-5,L:-4,K:-7,M:-3,F:1,P:-8,S:-7,T:-6,W:18,Y:3,V:-6},Y:{A:-4,R:-4,N:-5,D:-7,C:-6,Q:-4,E:-6,G:-7,H:3,I:-3,L:-2,K:-4,M:-3,F:4,P:-7,S:-4,T:-4,W:3,Y:11,V:-3},V:{A:-1,R:-4,N:-5,D:-6,C:-3,Q:-4,E:-5,G:-6,H:-6,I:4,L:1,K:-4,M:1,F:-2,P:-5,S:-3,T:0,W:-6,Y:-3,V:8}};
+const PAM1={A:{A:9867,R:2,N:9,D:10,C:3,Q:8,E:17,G:21,H:2,I:6,L:4,K:2,M:6,F:2,P:22,S:35,T:32,W:0,Y:2,V:18},R:{A:1,R:9913,N:1,D:0,C:1,Q:10,E:0,G:1,H:8,I:0,L:3,K:19,M:4,F:1,P:4,S:6,T:1,W:8,Y:0,V:1},N:{A:4,R:1,N:9822,D:36,C:6,Q:34,E:6,G:6,H:18,I:2,L:2,K:37,M:4,F:1,P:13,S:35,T:12,W:0,Y:7,V:2},D:{A:6,R:0,N:42,D:9859,C:0,Q:7,E:84,G:11,H:3,I:1,L:0,K:1,M:0,F:1,P:2,S:5,T:3,W:0,Y:1,V:3},C:{A:1,R:1,N:5,D:0,C:9973,Q:0,E:0,G:1,H:1,I:1,L:0,K:0,M:0,F:0,P:1,S:5,T:1,W:0,Y:3,V:2},Q:{A:3,R:9,N:10,D:4,C:1,Q:9876,E:27,G:1,H:23,I:1,L:5,K:6,M:4,F:0,P:6,S:2,T:2,W:0,Y:1,V:2},E:{A:10,R:0,N:7,D:56,C:0,Q:35,E:9865,G:4,H:2,I:2,L:1,K:4,M:1,F:0,P:2,S:4,T:2,W:0,Y:1,V:4},G:{A:21,R:1,N:12,D:11,C:1,Q:1,E:7,G:9935,H:1,I:0,L:1,K:2,M:1,F:1,P:3,S:21,T:3,W:0,Y:0,V:5},H:{A:1,R:8,N:18,D:3,C:1,Q:20,E:1,G:1,H:9913,I:0,L:1,K:1,M:0,F:2,P:3,S:1,T:2,W:1,Y:4,V:1},I:{A:2,R:0,N:2,D:0,C:2,Q:3,E:2,G:0,H:0,I:9872,L:22,K:2,M:5,F:1,P:0,S:1,T:11,W:0,Y:1,V:38},L:{A:3,R:6,N:4,D:0,C:0,Q:22,E:2,G:2,H:2,I:45,L:9912,K:5,M:45,F:13,P:3,S:1,T:3,W:4,Y:2,V:9},K:{A:2,R:37,N:25,D:6,C:0,Q:12,E:7,G:2,H:2,I:4,L:1,K:9926,M:20,F:0,P:9,S:18,T:24,W:0,Y:1,V:1},M:{A:1,R:1,N:1,D:0,C:0,Q:2,E:0,G:1,H:0,I:2,L:6,K:4,M:9874,F:3,P:0,S:2,T:2,W:0,Y:0,V:4},F:{A:1,R:1,N:1,D:0,C:0,Q:1,E:0,G:1,H:2,I:1,L:6,K:0,M:2,F:9946,P:0,S:1,T:0,W:6,Y:28,V:0},P:{A:13,R:5,N:8,D:2,C:1,Q:9,E:3,G:2,H:5,I:1,L:3,K:6,M:1,F:1,P:9926,S:12,T:4,W:0,Y:1,V:2},S:{A:28,R:11,N:34,D:7,C:11,Q:4,E:6,G:16,H:2,I:2,L:1,K:20,M:4,F:3,P:17,S:9840,T:38,W:5,Y:2,V:2},T:{A:22,R:2,N:13,D:4,C:1,Q:3,E:2,G:2,H:3,I:8,L:2,K:12,M:4,F:1,P:5,S:32,T:9871,W:0,Y:2,V:9},W:{A:0,R:2,N:0,D:0,C:0,Q:0,E:0,G:0,H:0,I:0,L:1,K:0,M:0,F:1,P:0,S:1,T:0,W:9976,Y:5,V:0},Y:{A:1,R:0,N:4,D:0,C:2,Q:1,E:0,G:0,H:3,I:1,L:1,K:0,M:0,F:21,P:1,S:1,T:1,W:4,Y:9945,V:1},V:{A:13,R:2,N:2,D:2,C:3,Q:3,E:6,G:4,H:1,I:55,L:15,K:2,M:10,F:1,P:2,S:2,T:11,W:0,Y:1,V:9901}};
+const PAM120={A:{A:3,R:-3,N:-1,D:0,C:-3,Q:-1,E:0,G:1,H:-3,I:-1,L:-3,K:-2,M:-2,F:-4,P:1,S:1,T:1,W:-7,Y:-4,V:0},R:{A:-3,R:6,N:-1,D:-3,C:-4,Q:1,E:-3,G:-4,H:1,I:-2,L:-4,K:2,M:-1,F:-4,P:-1,S:-1,T:-2,W:1,Y:-5,V:-3},N:{A:-1,R:-1,N:4,D:2,C:-5,Q:0,E:1,G:0,H:2,I:-2,L:-4,K:1,M:-3,F:-4,P:-2,S:1,T:0,W:-5,Y:-2,V:-3},D:{A:0,R:-3,N:2,D:5,C:-7,Q:1,E:3,G:0,H:0,I:-3,L:-5,K:0,M:-4,F:-7,P:-2,S:0,T:-1,W:-8,Y:-5,V:-3},C:{A:-3,R:-4,N:-5,D:-7,C:9,Q:-7,E:-7,G:-4,H:-4,I:-3,L:-7,K:-7,M:-5,F:-6,P:-4,S:-1,T:-3,W:-8,Y:-1,V:-3},Q:{A:-1,R:1,N:0,D:1,C:-7,Q:6,E:2,G:-3,H:3,I:-3,L:-2,K:0,M:-1,F:-6,P:0,S:-2,T:-2,W:-6,Y:-5,V:-3},E:{A:0,R:-3,N:1,D:3,C:-7,Q:2,E:5,G:-1,H:-1,I:-3,L:-4,K:-1,M:-3,F:-7,P:-1,S:-1,T:-2,W:-8,Y:-5,V:-3},G:{A:1,R:-4,N:0,D:0,C:-4,Q:-3,E:-1,G:5,H:-4,I:-4,L:-5,K:-3,M:-4,F:-5,P:-2,S:1,T:-1,W:-8,Y:-6,V:-2},H:{A:-3,R:1,N:2,D:0,C:-4,Q:3,E:-1,G:-4,H:7,I:-4,L:-3,K:-2,M:-4,F:-3,P:-1,S:-2,T:-3,W:-4,Y:-1,V:-4},I:{A:-1,R:-2,N:-2,D:-3,C:-3,Q:-3,E:-3,G:-4,H:-4,I:6,L:1,K:-2,M:1,F:1,P:-4,S:-2,T:0,W:-7,Y:-3,V:4},L:{A:-3,R:-4,N:-4,D:-5,C:-7,Q:-2,E:-4,G:-5,H:-3,I:1,L:5,K:-4,M:3,F:0,P:-4,S:-4,T:-3,W:-2,Y:-2,V:1},K:{A:-2,R:2,N:1,D:0,C:-7,Q:0,E:-1,G:-3,H:-2,I:-2,L:-4,K:5,M:0,F:-6,P:-2,S:-1,T:-1,W:-5,Y:-5,V:-3},M:{A:-2,R:-1,N:-3,D:-4,C:-5,Q:-1,E:-3,G:-4,H:-4,I:1,L:3,K:0,M:8,F:-1,P:-4,S:-2,T:-1,W:-5,Y:-4,V:1},F:{A:-4,R:-4,N:-4,D:-7,C:-6,Q:-6,E:-7,G:-5,H:-3,I:1,L:0,K:-6,M:-1,F:8,P:-5,S:-3,T:-4,W:0,Y:4,V:-3},P:{A:1,R:-1,N:-2,D:-2,C:-4,Q:0,E:-1,G:-2,H:-1,I:-4,L:-4,K:-2,M:-4,F:-5,P:6,S:1,T:-1,W:-7,Y:-6,V:-2},S:{A:1,R:-1,N:1,D:0,C:-1,Q:-2,E:-1,G:1,H:-2,I:-2,L:-4,K:-1,M:-2,F:-3,P:1,S:4,T:2,W:-2,Y:-3,V:-2},T:{A:1,R:-2,N:0,D:-1,C:-3,Q:-2,E:-2,G:-1,H:-3,I:0,L:-3,K:-1,M:-1,F:-4,P:-1,S:2,T:4,W:-6,Y:-3,V:0},W:{A:-7,R:1,N:-5,D:-8,C:-8,Q:-6,E:-8,G:-8,H:-4,I:-7,L:-2,K:-5,M:-5,F:0,P:-7,S:-2,T:-6,W:13,Y:-1,V:-8},Y:{A:-4,R:-5,N:-2,D:-5,C:-1,Q:-5,E:-5,G:-6,H:-1,I:-3,L:-2,K:-5,M:-4,F:4,P:-6,S:-3,T:-3,W:-1,Y:9,V:-3},V:{A:0,R:-3,N:-3,D:-3,C:-3,Q:-3,E:-3,G:-2,H:-4,I:4,L:1,K:-3,M:1,F:-3,P:-2,S:-2,T:0,W:-8,Y:-3,V:5}};
+const PAM250={A:{A:2,R:-2,N:0,D:0,C:-2,Q:0,E:0,G:1,H:-1,I:-1,L:-2,K:-1,M:-1,F:-3,P:1,S:1,T:1,W:-6,Y:-3,V:0},R:{A:-2,R:6,N:0,D:-1,C:-4,Q:1,E:-1,G:-3,H:2,I:-2,L:-3,K:3,M:0,F:-4,P:0,S:0,T:-1,W:2,Y:-4,V:-2},N:{A:0,R:0,N:2,D:2,C:-4,Q:1,E:1,G:0,H:2,I:-2,L:-3,K:1,M:-2,F:-3,P:0,S:1,T:0,W:-4,Y:-2,V:-2},D:{A:0,R:-1,N:2,D:4,C:-5,Q:2,E:3,G:1,H:1,I:-2,L:-4,K:0,M:-3,F:-6,P:-1,S:0,T:0,W:-7,Y:-4,V:-2},C:{A:-2,R:-4,N:-4,D:-5,C:12,Q:-5,E:-5,G:-3,H:-3,I:-2,L:-6,K:-5,M:-5,F:-4,P:-3,S:0,T:-2,W:-8,Y:0,V:-2},Q:{A:0,R:1,N:1,D:2,C:-5,Q:4,E:2,G:-1,H:3,I:-2,L:-2,K:1,M:-1,F:-5,P:0,S:-1,T:-1,W:-5,Y:-4,V:-2},E:{A:0,R:-1,N:1,D:3,C:-5,Q:2,E:4,G:0,H:1,I:-2,L:-3,K:0,M:-2,F:-5,P:0,S:0,T:0,W:-7,Y:-4,V:-2},G:{A:1,R:-3,N:0,D:1,C:-3,Q:-1,E:0,G:5,H:-2,I:-3,L:-4,K:-2,M:-3,F:-5,P:0,S:1,T:0,W:-7,Y:-5,V:-1},H:{A:-1,R:2,N:2,D:1,C:-3,Q:3,E:1,G:-2,H:6,I:-2,L:-2,K:0,M:-2,F:-2,P:0,S:-1,T:-1,W:-3,Y:0,V:-2},I:{A:-1,R:-2,N:-2,D:-2,C:-2,Q:-2,E:-2,G:-3,H:-2,I:5,L:2,K:-2,M:2,F:1,P:-2,S:-1,T:0,W:-5,Y:-1,V:4},L:{A:-2,R:-3,N:-3,D:-4,C:-6,Q:-2,E:-3,G:-4,H:-2,I:2,L:6,K:-3,M:4,F:2,P:-3,S:-3,T:-2,W:-2,Y:-1,V:2},K:{A:-1,R:3,N:1,D:0,C:-5,Q:1,E:0,G:-2,H:0,I:-2,L:-3,K:5,M:0,F:-5,P:-1,S:0,T:0,W:-3,Y:-4,V:-2},M:{A:-1,R:0,N:-2,D:-3,C:-5,Q:-1,E:-2,G:-3,H:-2,I:2,L:4,K:0,M:6,F:0,P:-2,S:-2,T:-1,W:-4,Y:-2,V:2},F:{A:-3,R:-4,N:-3,D:-6,C:-4,Q:-5,E:-5,G:-5,H:-2,I:1,L:2,K:-5,M:0,F:9,P:-5,S:-3,T:-3,W:0,Y:7,V:-1},P:{A:1,R:0,N:0,D:-1,C:-3,Q:0,E:0,G:0,H:0,I:-2,L:-3,K:-1,M:-2,F:-5,P:6,S:1,T:0,W:-6,Y:-5,V:-1},S:{A:1,R:0,N:1,D:0,C:0,Q:-1,E:0,G:1,H:-1,I:-1,L:-3,K:0,M:-2,F:-3,P:1,S:2,T:1,W:-2,Y:-3,V:-1},T:{A:1,R:-1,N:0,D:0,C:-2,Q:-1,E:0,G:0,H:-1,I:0,L:-2,K:0,M:-1,F:-3,P:0,S:1,T:3,W:-5,Y:-3,V:0},W:{A:-6,R:2,N:-4,D:-7,C:-8,Q:-5,E:-7,G:-7,H:-3,I:-5,L:-2,K:-3,M:-4,F:0,P:-6,S:-2,T:-5,W:17,Y:0,V:-6},Y:{A:-3,R:-4,N:-2,D:-4,C:0,Q:-4,E:-4,G:-5,H:0,I:-1,L:-1,K:-4,M:-2,F:7,P:-5,S:-3,T:-3,W:0,Y:10,V:-2},V:{A:0,R:-2,N:-2,D:-2,C:-2,Q:-2,E:-2,G:-1,H:-2,I:4,L:2,K:-2,M:2,F:-1,P:-1,S:-1,T:0,W:-6,Y:-2,V:4}};
+
+const MATRICES={blosum62:BLOSUM62,blosum80:BLOSUM80,blosum99:BLOSUM99,pam1:PAM1,pam120:PAM120,pam250:PAM250};
+const MATRIX_INFO={
+  blosum62:'BLOSUM 62 — derived from local alignments of sequences sharing ~62% identity. Best general-purpose matrix for database searches.',
+  blosum80:'BLOSUM 80 — optimised for closely related sequences (>80% identity). Higher gap penalties recommended.',
+  blosum99:'BLOSUM 99 — very closely related sequences. Strongly rewards identical residues; penalises substitutions heavily.',
+  pam1:'PAM 1 — models one accepted point mutation per 100 residues. Suitable for nearly identical sequences.',
+  pam120:'PAM 120 — moderate evolutionary distance. Similar utility to BLOSUM 80; good for moderately similar proteins.',
+  pam250:'PAM 250 — distantly related sequences (~20% identity). Often used for detecting remote homologs.'
+};
+const MODE_HINTS={
+  global:'Needleman-Wunsch aligns the entire length of both sequences end-to-end. Best when sequences are similar in length and globally homologous.',
+  local:'Smith-Waterman finds the highest-scoring local sub-alignment. Best for detecting conserved domains within longer, divergent sequences.'
+};
+
+let alignMode='global', gapMode='constant';
+
+function setMode(m){
+  alignMode=m;
+  document.getElementById('tab-global').className='tab'+(m==='global'?' active':'');
+  document.getElementById('tab-local').className='tab'+(m==='local'?' active':'');
+  document.getElementById('mode-hint').textContent=MODE_HINTS[m];
+}
+function setGap(g){
+  gapMode=g;
+  document.getElementById('tab-const').className='tab'+(g==='constant'?' active':'');
+  document.getElementById('tab-affine').className='tab'+(g==='affine'?' active':'');
+  document.getElementById('panel-const').style.display=g==='constant'?'block':'none';
+  document.getElementById('panel-affine').style.display=g==='affine'?'block':'none';
+}
+function updateMatrix(){
+  document.getElementById('matrix-info').textContent=MATRIX_INFO[document.getElementById('matrix').value]||'';
+}
+function clearAll(){
+  document.getElementById('seq1').value='';
+  document.getElementById('seq2').value='';
+  document.getElementById('result').innerHTML='';
+}
+function loadExample(){
+  document.getElementById('seq1').value='ACGTAAAAAAGCGCGCATGCTA';
+  document.getElementById('seq2').value='ACGTATGCGCGCATGCTA';
+  document.getElementById('result').innerHTML='';
+}
+
+function maskPolyA(seq,cutoff){
+  let arr=[...seq];
+  const re=new RegExp(`A{${cutoff},}`,'gi');
+  let m;
+  while((m=re.exec(seq))!==null){
+    for(let i=m.index;i<m.index+m[0].length;i++)arr[i]='*';
+  }
+  return arr.join('');
+}
+function maskGCRich(seq,cutoff){
+  const win=10;
+  let arr=[...seq];
+  for(let i=0;i<=seq.length-win;i++){
+    let gc=0;
+    for(let j=i;j<i+win;j++)if('GCgc'.includes(seq[j]))gc++;
+    if(gc>=cutoff)for(let j=i;j<i+win;j++)arr[j]='*';
+  }
+  return arr.join('');
+}
+function getScore(a,b,mat){
+  if(a==='*'||b==='*')return -99;
+  const aU=a.toUpperCase(),bU=b.toUpperCase();
+  if(mat[aU]&&mat[aU][bU]!==undefined)return mat[aU][bU];
+  return aU===bU?1:-1;
+}
+
+function globalAlign(s1,s2,mat,gapFn){
+  const m=s1.length,n=s2.length;
+  const dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i===0?gapFn(j):j===0?gapFn(i):0));
+  const bt=Array.from({length:m+1},()=>Array(n+1).fill(''));
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    const d=dp[i-1][j-1]+getScore(s1[i-1],s2[j-1],mat);
+    const u=dp[i-1][j]+gapFn(1);
+    const l=dp[i][j-1]+gapFn(1);
+    const best=Math.max(d,u,l);
+    dp[i][j]=best;bt[i][j]=best===d?'D':best===u?'U':'L';
+  }
+  let a1='',a2='',mid='',i=m,j=n;
+  while(i>0||j>0){
+    if(i>0&&j>0&&bt[i][j]==='D'){
+      a1=s1[i-1]+a1;a2=s2[j-1]+a2;
+      mid=(s1[i-1].toUpperCase()===s2[j-1].toUpperCase()&&s1[i-1]!=='*'?'|':' ')+mid;
+      i--;j--;
+    } else if(i>0&&(j===0||bt[i][j]==='U')){
+      a1=s1[i-1]+a1;a2='-'+a2;mid=' '+mid;i--;
+    } else {
+      a1='-'+a1;a2=s2[j-1]+a2;mid=' '+mid;j--;
+    }
+  }
+  return{a1,a2,mid,score:dp[m][n]};
+}
+function localAlign(s1,s2,mat,gapFn){
+  const m=s1.length,n=s2.length;
+  const dp=Array.from({length:m+1},()=>Array(n+1).fill(0));
+  const bt=Array.from({length:m+1},()=>Array(n+1).fill(''));
+  let best=0,bi=0,bj=0;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    const d=dp[i-1][j-1]+getScore(s1[i-1],s2[j-1],mat);
+    const u=dp[i-1][j]+gapFn(1);
+    const l=dp[i][j-1]+gapFn(1);
+    const v=Math.max(0,d,u,l);
+    dp[i][j]=v;
+    if(v===0)bt[i][j]='S';
+    else if(v===d)bt[i][j]='D';
+    else if(v===u)bt[i][j]='U';
+    else bt[i][j]='L';
+    if(v>best){best=v;bi=i;bj=j;}
+  }
+  let a1='',a2='',mid='',i=bi,j=bj;
+  while(i>0&&j>0&&dp[i][j]>0){
+    if(bt[i][j]==='D'){
+      a1=s1[i-1]+a1;a2=s2[j-1]+a2;
+      mid=(s1[i-1].toUpperCase()===s2[j-1].toUpperCase()&&s1[i-1]!=='*'?'|':' ')+mid;
+      i--;j--;
+    } else if(bt[i][j]==='U'){
+      a1=s1[i-1]+a1;a2='-'+a2;mid=' '+mid;i--;
+    } else {
+      a1='-'+a1;a2=s2[j-1]+a2;mid=' '+mid;j--;
+    }
+  }
+  return{a1,a2,mid,score:best};
+}
+
+function renderChar(c){
+  if(c==='*')return`<span class="ch-masked">*</span>`;
+  if(c==='-')return`<span class="ch-gap">-</span>`;
+  return`<span class="ch-normal">${c}</span>`;
+}
+function renderRow(seq){
+  return seq.split('').map(renderChar).join('');
+}
+
+function getMaskTags(seq,orig,label,polyaCut,gcCut,doPolyA,doGC){
+  let tags=[];
+  if(doPolyA){
+    const re=new RegExp(`A{${polyaCut},}`,'gi');
+    let m;while((m=re.exec(orig))!==null)
+      tags.push(`<span class="mtag mtag-poly">&#9670; poly-A @${m.index}–${m.index+m[0].length-1} (len ${m[0].length})</span>`);
+  }
+  if(doGC){
+    const win=10;
+    for(let i=0;i<=orig.length-win;i++){
+      let gc=0;for(let j=i;j<i+win;j++)if('GC'.includes(orig[j].toUpperCase()))gc++;
+      if(gc>=gcCut)tags.push(`<span class="mtag mtag-gc">&#9670; GC-rich @${i}–${i+win-1} (${gc}/10)</span>`);
+    }
+  }
+  if(!tags.length)return'';
+  return`<div style="margin-bottom:.75rem"><div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-family:'JetBrains Mono',monospace">${label}</div><div class="mask-tags">${[...new Set(tags)].join('')}</div></div>`;
+}
+
+function runAlignment(){
+  const s1raw=document.getElementById('seq1').value.trim().toUpperCase().replace(/\s/g,'');
+  const s2raw=document.getElementById('seq2').value.trim().toUpperCase().replace(/\s/g,'');
+  const resultEl=document.getElementById('result');
+
+  if(!s1raw||!s2raw){
+    resultEl.innerHTML='<div class="err-msg">&#9888; Please enter both sequences before running.</div>';
+    return;
+  }
+
+  resultEl.innerHTML='<div class="loading">Running alignment</div>';
+
+  setTimeout(()=>{
+    const doPolyA=document.getElementById('mask-polya').checked;
+    const doGC=document.getElementById('mask-gc').checked;
+    const polyaCut=parseInt(document.getElementById('polya-cutoff').value)||6;
+    const gcCut=parseInt(document.getElementById('gc-cutoff').value)||4;
+
+    let s1=s1raw,s2=s2raw;
+    if(doPolyA){s1=maskPolyA(s1,polyaCut);s2=maskPolyA(s2,polyaCut);}
+    if(doGC){s1=maskGCRich(s1,gcCut);s2=maskGCRich(s2,gcCut);}
+
+    const matKey=document.getElementById('matrix').value;
+    const mat=MATRICES[matKey];
+
+    let gapFn;
+    if(gapMode==='constant'){
+      const gp=parseInt(document.getElementById('gap-penalty').value)||(-2);
+      gapFn=(k)=>k*gp;
+    } else {
+      const go=parseInt(document.getElementById('gap-open').value)||(-10);
+      const ge=parseInt(document.getElementById('gap-extend').value)||(-1);
+      gapFn=(k)=>k===0?0:go+(k-1)*ge;
+    }
+
+    const res=alignMode==='global'
+      ?globalAlign(s1,s2,mat,gapFn)
+      :localAlign(s1,s2,mat,gapFn);
+
+    // ===================== METRICS =====================
+
+// Count matches directly from aligned sequences
+let matches = 0;
+
+for(let i = 0; i < res.a1.length; i++){
+
+  if(
+    res.a1[i] === res.a2[i] &&
+    res.a1[i] !== '-' &&
+    res.a1[i] !== '*'
+  ){
+    matches++;
+  }
+}
+
+// Count gaps
+const gaps = (res.a1 + res.a2)
+  .split('')
+  .filter(c => c === '-')
+  .length;
+
+// Alignment length
+const alen = res.a1.length;
+
+// Identity %
+const identity = alen > 0
+  ? ((matches / alen) * 100).toFixed(1)
+  : 0;
+
+// Coverage %
+const coverage = Math.max(s1raw.length, s2raw.length) > 0
+  ? (
+      (alen / Math.max(s1raw.length, s2raw.length)) * 100
+    ).toFixed(1)
+  : 0;
+        const maskHtml=getMaskTags(s1,s1raw,'Seq 1',polyaCut,gcCut,doPolyA,doGC)
+                  +getMaskTags(s2,s2raw,'Seq 2',polyaCut,gcCut,doPolyA,doGC);
+
+    const CHUNK=60;
+    let alignHtml='';
+    for(let i=0;i<res.a1.length;i+=CHUNK){
+      const c1=res.a1.slice(i,i+CHUNK);
+      const cm=res.mid.slice(i,i+CHUNK);
+      const c2=res.a2.slice(i,i+CHUNK);
+      const lno=String(i+1).padStart(4,' ');
+      alignHtml+=`<span class="align-row"><span class="lno">${lno}</span> ${renderRow(c1)}</span>`;
+      alignHtml+=`<span class="align-mid">     ${cm}</span>`;
+      alignHtml+=`<span class="align-row"><span class="lno">${lno}</span> ${renderRow(c2)}</span>`;
+      alignHtml+=`<span class="align-row"> </span>`;
+    }
+
+    const modeLabel=alignMode==='global'?'Global · Needleman-Wunsch':'Local · Smith-Waterman';
+    const gapLabel=gapMode==='constant'?`Constant gap (${document.getElementById('gap-penalty').value})`:`Affine gap (open ${document.getElementById('gap-open').value}, extend ${document.getElementById('gap-extend').value})`;
+
+    resultEl.innerHTML=`
+<div class="results-card">
+  <div class="section-label">Results</div>
+  <div style="font-size:12px;color:var(--text2);margin-bottom:1rem;font-family:'JetBrains Mono',monospace;letter-spacing:.02em">
+    ${modeLabel} &nbsp;·&nbsp; ${matKey.toUpperCase()} &nbsp;·&nbsp; ${gapLabel}
+  </div>
+  <div class="metrics-grid">
+    <div class="metric"><div class="metric-val">${res.score}</div><div class="metric-lbl">Score</div></div>
+    <div class="metric"><div class="metric-val">${identity}%</div><div class="metric-lbl">Identity</div></div>
+    <div class="metric"><div class="metric-val">${gaps}</div><div class="metric-lbl">Gaps</div></div>
+  </div>
+  
+  <div class="section-label" style="margin-bottom:.75rem">Alignment</div>
+  <div class="align-block">${alignHtml}</div>
+  <div class="legend">
+    <div class="leg"><div class="leg-swatch" style="background:var(--match)"></div>Match (|)</div>
+    <div class="leg"><div class="leg-swatch" style="background:var(--gap-col)"></div>Gap (-)</div>
+    <div class="leg"><div class="leg-swatch" style="background:var(--masked)"></div>Masked (*)</div>
+  </div>
+</div>`;
+  },10);
+}
+
+updateMatrix();
+</script>
+</body>
+</html>
